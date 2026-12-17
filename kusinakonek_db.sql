@@ -107,6 +107,15 @@ CREATE TABLE stock_transfer_items (
 	FOREIGN KEY (item_id) REFERENCES items(item_id)
 );
 
+CREATE TABLE stock_transfer_item_batches (
+	transfer_item_id INT NOT NULL,
+	batch_id INT NOT NULL,
+	quantity DECIMAL(10,2) NOT NULL,
+	PRIMARY KEY (transfer_item_id, batch_id),
+	FOREIGN KEY (transfer_item_id) REFERENCES stock_transfer_items(transfer_item_id),
+	FOREIGN KEY (batch_id) REFERENCES inventory_batches(batch_id)
+);
+
 CREATE TABLE stock_transactions (
 	transaction_id BIGINT AUTO_INCREMENT PRIMARY KEY,
 	branch_id INT NOT NULL,
@@ -218,6 +227,12 @@ INSERT INTO stock_transfers
 INSERT INTO stock_transfer_items VALUES
 	(1,501,101,10,10),(2,502,106,5,5),(3,503,109,24,24),(4,504,106,6,NULL),(5,505,102,5,NULL),
 	(6,506,107,3,NULL),(7,507,103,10,NULL),(8,508,101,15,NULL),(9,509,109,24,NULL),(10,510,108,4,NULL);
+
+INSERT INTO stock_transfer_item_batches (transfer_item_id,batch_id,quantity) VALUES
+	(1,321,10),
+	(2,317,5),
+	(3,320,24),
+	(6,318,3);
 
 INSERT INTO stock_transactions
 (transaction_id,branch_id,item_id,batch_id,user_id,transaction_type,quantity_delta,remarks,transaction_timestamp,transfer_id) VALUES
