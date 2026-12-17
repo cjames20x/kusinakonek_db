@@ -666,15 +666,25 @@ WHERE transfer_id = 510 AND status IN ('PENDING','APPROVED');
 -- I5. Mark an approved transfer as in transit (ship out from source)
 START TRANSACTION;
 SET @t = 507, @src = 2, @item = 103, @qty = 10, @batch = 314, @user = 10;
+SET @ti = (SELECT transfer_item_id FROM stock_transfer_items
+           WHERE transfer_id = @t AND item_id = @item);
 UPDATE inventory_batches SET current_quantity = current_quantity - @qty WHERE batch_id = @batch;
+INSERT INTO stock_transfer_item_batches (transfer_item_id, batch_id, quantity)
+VALUES (@ti, @batch, @qty);
 INSERT INTO stock_transactions (branch_id, item_id, batch_id, user_id, transaction_type, quantity_delta, remarks, transfer_id)
 VALUES (@src, @item, @batch, @user, 'TRANSFER_OUT', -@qty, CONCAT('Transfer ', @t), @t);
 UPDATE stock_transfers SET status = 'IN_TRANSIT' WHERE transfer_id = @t AND status = 'APPROVED';
 COMMIT;
 
--- I6. Receive an in-transit transfer at the destination (complete it)
+-- I6. Receive an in-transit transfer at the destination (complete it).
+-- Any quantity not received is returned to the source batches recorded in
+-- stock_transfer_item_batches via a TRANSFER_IN at the source branch.
 START TRANSACTION;
-SET @t = 506, @dst = 2, @item = 107, @qty = 3, @src_batch = 318, @user = 10;
+SET @t = 506, @dst = 2, @item = 107, @qty = 3, @user = 10;
+SET @ti = (SELECT transfer_item_id FROM stock_transfer_items
+           WHERE transfer_id = @t AND item_id = @item);
+SET @src_batch = (SELECT batch_id FROM stock_transfer_item_batches
+                  WHERE transfer_item_id = @ti ORDER BY quantity DESC LIMIT 1);
 INSERT INTO branch_inventory (branch_id, item_id)
 SELECT @dst, @item
 WHERE NOT EXISTS (SELECT 1 FROM branch_inventory WHERE branch_id = @dst AND item_id = @item);
